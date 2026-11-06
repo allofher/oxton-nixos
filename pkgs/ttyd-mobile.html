@@ -2,7 +2,9 @@
      <meta charset>, so it runs before ttyd's bundle. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2b2b; }
+  /* overscroll-behavior stops iOS pull-to-refresh and the rubber-band bounce;
+     overflow: hidden alone doesn't. */
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #2b2b2b; }
   /* ttyd sizes the container to 100%; we size it to the visible area above
      the key bar instead, so the iOS keyboard doesn't cover the prompt. */
   #terminal-container { height: var(--term-h, calc(100% - 44px)) !important; }
@@ -114,6 +116,29 @@
       visualViewport.addEventListener('scroll', layout);
     }
     window.addEventListener('resize', layout);
+
+    // Swipe to scroll. tmux draws on the alternate screen, so xterm.js has no
+    // scrollback and leaves swipes to Safari, which reads one at the top of
+    // the page as pull-to-refresh. Take every swipe and replay it as wheel
+    // events on the terminal: xterm.js reports those to tmux (mouse on), which
+    // scrolls its history in copy mode, as a trackpad does on the desktop.
+    let lastY = null;
+    document.addEventListener('touchstart', (e) => {
+      lastY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();   // keep xterm.js's own touch scrolling out of it
+      const el = document.querySelector('.xterm-screen');
+      if (lastY === null || !el || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dy = lastY - t.clientY;
+      lastY = t.clientY;
+      if (dy) el.dispatchEvent(new WheelEvent('wheel', {
+        deltaY: dy, deltaMode: 0, clientX: t.clientX, clientY: t.clientY,
+        bubbles: true, cancelable: true,
+      }));
+    }, { capture: true, passive: false });
     // window.term appears once ttyd's bundle has opened the terminal.
     const wait = setInterval(() => { if (term()) { clearInterval(wait); applyFont(); } }, 100);
     layout();
