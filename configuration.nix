@@ -85,6 +85,9 @@ in
       # laptop that ssh's in (from your backed-up authorized_keys):
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPyj2rYITEt6zwfMjrHz0py6jxYPwRyvNMWUGqqSEmUx oldlaptop"
     ];
+    # Start liz's user services at boot, not at login, so plinko runs with
+    # nobody logged in.
+    linger = true;
   };
   # Passwordless sudo for wheel is convenient on a personal box; remove if undesired.
   security.sudo.wheelNeedsPassword = true;
@@ -348,12 +351,18 @@ in
   };
 
   # The schedule. Also runs at login, so a reboot mid-evening comes back warm.
+  # The monitor is usually asleep at 07:00 and 16:00, and then DDC/CI fails
+  # and gammastep finds no outputs. So keep retrying until it wakes; each
+  # retry restarts gammastep too, so the tint applies once the monitor is on.
   systemd.user.services.lightmode-auto = {
     description = "Apply scheduled candle/flashbang mode";
     wantedBy = [ "sway-session.target" ];
+    unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${lightmode}/bin/lightmode auto";
+      Restart = "on-failure";
+      RestartSec = "2min";
     };
   };
   systemd.user.timers.lightmode-auto = {
@@ -377,6 +386,26 @@ in
       ExecStart = "${wallpaper}/bin/wallpaper";
       Restart = "on-failure";
       RestartSec = 5;
+    };
+  };
+
+  ############################################################################
+  # plinko — headless Claude on ~/goals, within limitwatch's budget.
+  ############################################################################
+  # plinko and limitwatch are cargo-installed to ~/.local/bin from
+  # ~/projects/{plinko,limitwatch}, so they change without a rebuild. PATH is
+  # the whole system + user profile because Claude does real dev work here.
+  # Exit 3 is a bail: Claude was unsure, left a note in ~/goals/log, and the
+  # service stays down until `systemctl --user start plinko`.
+  systemd.user.services.plinko = {
+    description = "Run Claude on ~/goals within limitwatch's budget";
+    wantedBy = [ "default.target" ];
+    path = [ "/home/liz/.local" "/etc/profiles/per-user/liz" "/run/current-system/sw" ];
+    serviceConfig = {
+      ExecStart = "%h/.local/bin/plinko";
+      Restart = "on-failure";
+      RestartSec = "15min";
+      RestartPreventExitStatus = 3;
     };
   };
 
