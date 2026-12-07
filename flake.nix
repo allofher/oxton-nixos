@@ -3,7 +3,7 @@
 
   inputs = {
     # Matches your 26.05 install ISO. Bump the channel when you want to upgrade.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Fast-moving packages only, exposed as pkgs.unstable.*. The 26.05 release
     # branch only gets cherry-picks, and some packages stop being backported

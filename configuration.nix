@@ -41,8 +41,7 @@ in
   # device lands in hardware-configuration.nix when nixos-generate-config runs;
   # you enrol the TPM after first boot (see INSTALL.md step 11).
 
-  # Required for TPM2 unlock in the initrd:
-  boot.initrd.systemd.enable = true;
+  # TPM2 unlock needs the systemd initrd, which is the only initrd since 26.11.
 
   # CAVEAT, know this going in: Secure Boot is disabled on this board, so PCR 7
   # measures "Secure Boot off". The TPM therefore protects you against someone
@@ -237,7 +236,7 @@ in
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    publish = { enable = true; addresses = true; workstation = true; };
+    settings.publish = { publish-addresses = true; publish-workstation = true; };
   };
 
   ############################################################################
