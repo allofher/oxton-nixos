@@ -153,6 +153,26 @@ in
   };
 
   ############################################################################
+  # JOB 1c — Rex terminal server (macbook → oxton over the tailnet)
+  ############################################################################
+  # One system Rex server running as liz, so sessions are liz's shells and survive
+  # logout/reboot. Local socket /run/rex/server.sock (0600, liz only).
+  # Remote: Tailscale Serve on https://oxton.tailbd5d69.ts.net:7297 — NOT 443,
+  # Serve would grab 443 ahead of Caddy and take down /term. Only the tailnet
+  # owner's identity (allofher@) is admitted; don't set tailnetAllowIdentified.
+  # Never expose this off-tailnet (beta, per Superlogical).
+  services.rex = {
+    enable = true;
+    user = "liz";
+    group = "users";
+    socketMode = "0600";
+    tailscaleServe.enable = true;   # httpsPort defaults to 7297
+  };
+  # Point the local `rex` CLI at the system server instead of autostarting a
+  # second personal one at $XDG_RUNTIME_DIR/rex.
+  environment.sessionVariables.REX_SERVER = "/run/rex/server.sock";
+
+  ############################################################################
   # Audio — pipewire. REQUIRED: mpd below is configured to output to pipewire,
   # so without this it talks to a server that doesn't exist. No sound anywhere,
   # games included.

@@ -11,9 +11,16 @@
     # 2026-08-06 while master kept tracking releases daily. Nothing in a flake
     # update fixes that; the package has to come off a branch that still moves.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    # Rex terminal server (Superlogical beta). Prebuilt binary + NixOS module;
+    # `nix flake update rex` to upgrade. Configured in configuration.nix (JOB 1c).
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, rex, ... }:
     let
       system = "x86_64-linux";
     in {
@@ -43,6 +50,7 @@
               })
             ];
           }
+          rex.nixosModules.default
           ./configuration.nix
           # ./hardware-configuration.nix is imported from configuration.nix,
           # and is generated on the machine during install.
